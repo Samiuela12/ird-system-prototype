@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IRD — In-Country Recruitment Database | Tonga RSE Unit</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0f2545; --navy-mid: #1a3a6b; --blue: #1d5fa8; --blue-light: #2e7dd4;
+    --accent: #e8a020; --success: #1a7a4a; --success-bg: #e8f5ee;
+    --warning: #b85c00; --warning-bg: #fff3e0; --danger: #b01f2e; --danger-bg: #fdecea;
+    --surface: #f4f6fb; --surface2: #eaecf4; --white: #ffffff;
+    --text: #111827; --text-mid: #374151; --text-muted: #6b7280;
+    --border: #d1d5e0; --border-light: #e8eaf2;
+    --sidebar-w: 240px; --radius: 10px;
+    --shadow: 0 2px 12px rgba(15,37,69,0.08); --shadow-lg: 0 8px 32px rgba(15,37,69,0.14);
+    --LIGHT_BLUE: #D6E4F0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--surface); color: var(--text); display: flex; height: 100vh; overflow: hidden; font-size: 14px; }
+
+  /* SIDEBAR */
+  .sidebar { width: var(--sidebar-w); background: var(--navy); display: flex; flex-direction: column; flex-shrink: 0; overflow-y: auto; }
+  .sidebar-brand { padding: 20px 20px 16px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  .sidebar-brand .flag { font-size: 22px; margin-bottom: 6px; }
+  .sidebar-brand h1 { font-size: 13px; font-weight: 700; color: white; line-height: 1.3; }
+  .sidebar-brand p { font-size: 10px; color: rgba(255,255,255,0.4); margin-top: 3px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .sidebar-section { padding: 16px 12px 4px; }
+  .sidebar-section-label { font-size: 9px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(255,255,255,0.3); padding: 0 8px; margin-bottom: 6px; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 7px; cursor: pointer; color: rgba(255,255,255,0.6); font-size: 13px; font-weight: 500; transition: all 0.15s; margin-bottom: 1px; }
+  .nav-item:hover { background: rgba(255,255,255,0.07); color: white; }
+  .nav-item.active { background: var(--blue); color: white; }
+  .nav-item .icon { font-size: 15px; width: 20px; text-align: center; flex-shrink: 0; }
+  .nav-badge { margin-left: auto; background: var(--accent); color: var(--navy); font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 20px; }
+  .sidebar-footer { margin-top: auto; padding: 16px 12px; border-top: 1px solid rgba(255,255,255,0.08); }
+  .user-chip { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 7px; background: rgba(255,255,255,0.06); }
+  .user-avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--blue); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; color: white; flex-shrink: 0; }
+  .user-name { font-size: 12px; font-weight: 600; color: white; }
+  .user-role { font-size: 10px; color: rgba(255,255,255,0.4); }
+
+  /* MAIN */
+  .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  .topbar { height: 64px; background: white; border-bottom: 1px solid var(--border-light); display: flex; align-items: center; padding: 0 24px; gap: 16px; flex-shrink: 0; box-shadow: 0 1px 4px rgba(15,37,69,0.05); }
+  .topbar-title { font-size: 17px; font-weight: 700; color: var(--navy); flex: 1; }
+  .search-box { display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px; width: 240px; }
+  .search-box input { border: none; background: none; outline: none; font-family: inherit; font-size: 13px; color: var(--text); width: 100%; }
+  .search-box input::placeholder { color: var(--text-muted); }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 8px; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; border: none; transition: all 0.15s; }
+  .btn-primary { background: var(--blue); color: white; }
+  .btn-primary:hover { background: var(--blue-light); }
+  .btn-secondary { background: var(--surface2); color: var(--text-mid); border: 1px solid var(--border); }
+  .btn-secondary:hover { background: var(--border); }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .btn-danger { background: var(--danger-bg); color: var(--danger); border: none; }
+  .content { flex: 1; overflow-y: auto; padding: 24px; }
+  .page { display: none; }
+  .page.active { display: block; }
+  .section-intro { font-size: 13px; color: var(--text-muted); margin-bottom: 20px; line-height: 1.6; }
+
+  /* STATS */
+  .stats-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-bottom: 24px; }
+  .stat-card { background: white; border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); border: 1px solid var(--border-light); position: relative; overflow: hidden; }
+  .stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--blue); }
+  .stat-card.green::before { background: var(--success); }
+  .stat-card.amber::before { background: var(--accent); }
+  .stat-card.red::before { background: var(--danger); }
+  .stat-label { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; }
+  .stat-value { font-size: 32px; font-weight: 700; color: var(--navy); line-height: 1; margin-bottom: 4px; font-family: 'DM Mono', monospace; }
+  .stat-sub { font-size: 12px; color: var(--text-muted); }
+
+  /* CARDS */
+  .dashboard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+  .card { background: white; border-radius: var(--radius); box-shadow: var(--shadow); border: 1px solid var(--border-light); overflow: hidden; }
+  .card-header { padding: 16px 20px; border-bottom: 1px solid var(--border-light); display: flex; align-items: center; justify-content: space-between; }
+  .card-title { font-size: 14px; font-weight: 700; color: var(--navy); }
+  .card-body { padding: 16px 20px; }
+
+  /* TABLE */
+  .table-wrap { background: white; border-radius: var(--radius); box-shadow: var(--shadow); border: 1px solid var(--border-light); overflow: hidden; }
+  .table-toolbar { padding: 14px 20px; border-bottom: 1px solid var(--border-light); display: flex; align-items: center; gap: 12px; }
+  .filter-select { padding: 6px 10px; border: 1px solid var(--border); border-radius: 7px; font-family: inherit; font-size: 12px; color: var(--text-mid); background: var(--surface); outline: none; cursor: pointer; }
+  table { width: 100%; border-collapse: collapse; }
+  thead th { background: var(--surface); padding: 10px 16px; text-align: left; font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; border-bottom: 1px solid var(--border-light); white-space: nowrap; }
+  tbody tr { border-bottom: 1px solid var(--border-light); cursor: pointer; transition: background 0.1s; }
+  tbody tr:hover { background: var(--surface); }
+  tbody tr:last-child { border-bottom: none; }
+  tbody td { padding: 11px 16px; font-size: 13px; color: var(--text-mid); vertical-align: middle; }
+  .td-primary { font-weight: 600; color: var(--text); }
+  .td-mono { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--text-muted); }
+
+  /* BADGES */
+  .badge { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+  .badge-success { background: var(--success-bg); color: var(--success); }
+  .badge-warning { background: var(--warning-bg); color: var(--warning); }
+  .badge-danger { background: var(--danger-bg); color: var(--danger); }
+  .badge-blue { background: #e8f0fc; color: var(--blue); }
+  .badge-gray { background: var(--surface2); color: var(--text-muted); }
+  .badge-navy { background: #e0e8f5; color: var(--navy); }
+
+  /* MODAL */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(10,20,40,0.55); z-index: 1000; align-items: center; justify-content: center; backdrop-filter: blur(2px); }
+  .modal-overlay.open { display: flex; }
+  .modal { background: white; border-radius: 14px; box-shadow: var(--shadow-lg); width: 620px; max-width: 95vw; max-height: 90vh; overflow-y: auto; animation: slideUp 0.2s ease; }
+  @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  .modal-header { padding: 20px 24px 16px; border-bottom: 1px solid var(--border-light); display: flex; align-items: flex-start; justify-content: space-between; }
+  .modal-title { font-size: 16px; font-weight: 700; color: var(--navy); }
+  .modal-subtitle { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .modal-close { background: var(--surface2); border: none; border-radius: 6px; width: 28px; height: 28px; cursor: pointer; font-size: 16px; color: var(--text-muted); display: flex; align-items: center; justify-content: center; }
+  .modal-body { padding: 20px 24px; }
+  .modal-footer { padding: 16px 24px; border-top: 1px solid var(--border-light); display: flex; gap: 10px; justify-content: flex-end; }
+  .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .detail-field.full { grid-column: 1/-1; }
+  .detail-label { font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px; }
+  .detail-value { font-size: 14px; color: var(--text); font-weight: 500; }
+
+  /* FORM */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group.full { grid-column: 1/-1; }
+  .form-label { font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .form-input, .form-select { padding: 8px 11px; border: 1.5px solid var(--border); border-radius: 7px; font-family: inherit; font-size: 13px; color: var(--text); outline: none; background: white; transition: border-color 0.15s; }
+  .form-input:focus, .form-select:focus { border-color: var(--blue); }
+
+  /* TIMELINE */
+  .timeline { list-style: none; }
+  .timeline li { display: flex; gap: 12px; padding-bottom: 14px; position: relative; }
+  .timeline li:not(:last-child)::before { content: ''; position: absolute; left: 15px; top: 28px; bottom: 0; width: 1px; background: var(--border-light); }
+  .tl-dot { width: 30px; height: 30px; border-radius: 50%; background: var(--surface2); display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0; z-index: 1; }
+  .tl-content { flex: 1; }
+  .tl-title { font-size: 13px; font-weight: 600; color: var(--text); }
+  .tl-time { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+  /* PROGRESS */
+  .compliance-item { margin-bottom: 14px; }
+  .compliance-header { display: flex; justify-content: space-between; margin-bottom: 5px; }
+  .compliance-name { font-size: 13px; font-weight: 500; }
+  .compliance-pct { font-size: 13px; font-weight: 700; color: var(--navy); font-family: 'DM Mono', monospace; }
+  .progress-bar { height: 7px; background: var(--surface2); border-radius: 4px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 4px; background: var(--blue); }
+  .progress-fill.green { background: var(--success); }
+  .progress-fill.amber { background: var(--accent); }
+
+  /* NOTIFICATION */
+  .notif { position: fixed; bottom: 24px; right: 24px; background: var(--navy); color: white; padding: 12px 18px; border-radius: 10px; font-size: 13px; font-weight: 500; box-shadow: var(--shadow-lg); z-index: 9999; display: none; animation: slideUp 0.2s ease; }
+  .notif.show { display: block; }
+
+  .island-tag { display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 4px; background: var(--surface2); color: var(--text-muted); margin-left: 4px; }
+  .loading { text-align: center; padding: 40px; color: var(--text-muted); font-size: 13px; }
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <div class="flag">🇹🇴</div>
+    <h1>In-Country Recruitment Database</h1>
+    <p>Tonga RSE Unit · MIA</p>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-section-label">Main</div>
+    <div class="nav-item active" onclick="showPage('dashboard',this)"><span class="icon">📊</span> Dashboard</div>
+    <div class="nav-item" onclick="showPage('workers',this)"><span class="icon">👷</span> Worker Registry <span class="nav-badge" id="worker-badge">—</span></div>
+    <div class="nav-item" onclick="showPage('employers',this)"><span class="icon">🏢</span> Employers</div>
+    <div class="nav-item" onclick="showPage('recruitment',this)"><span class="icon">📋</span> Recruitment Records</div>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-section-label">Administration</div>
+    <div class="nav-item" onclick="showPage('compliance',this)"><span class="icon">✅</span> Compliance <span class="nav-badge" id="compliance-badge" style="background:#e55;">—</span></div>
+    <div class="nav-item" onclick="showPage('users',this)"><span class="icon">🔐</span> User Access</div>
+    <div class="nav-item" onclick="showPage('reports',this)"><span class="icon">📈</span> Reports</div>
+  </div>
+  <div class="sidebar-footer">
+    <div class="user-chip">
+      <div class="user-avatar">ST</div>
+      <div>
+        <div class="user-name">Samiuela T.</div>
+        <div class="user-role">IRD Coordinator</div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-title" id="page-title">Dashboard</div>
+    <div class="search-box">
+      <span>🔍</span>
+      <input type="text" placeholder="Search workers..." id="global-search" oninput="handleSearch(this.value)">
+    </div>
+    <button class="btn btn-primary" onclick="openAddModal()">＋ Add Worker</button>
+  </div>
+
+  <div class="content">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-label">Total Registered Workers</div><div class="stat-value" id="stat-total">—</div><div class="stat-sub">Active in IRD system</div></div>
+        <div class="stat-card green"><div class="stat-label">Eligible — Ready to Deploy</div><div class="stat-value" id="stat-eligible" style="color:var(--success)">—</div><div class="stat-sub">Cleared for RSE season</div></div>
+        <div class="stat-card amber"><div class="stat-label">Pending Review</div><div class="stat-value" id="stat-pending" style="color:var(--warning)">—</div><div class="stat-sub">Awaiting document check</div></div>
+        <div class="stat-card red"><div class="stat-label">Non-Compliant / Flagged</div><div class="stat-value" id="stat-flagged" style="color:var(--danger)">—</div><div class="stat-sub">Requires immediate action</div></div>
+      </div>
+      <div class="dashboard-grid">
+        <div class="card"><div class="card-header"><span class="card-title">Workers by Island Group</span></div><div class="card-body" id="island-breakdown"><div class="loading">Loading...</div></div></div>
+        <div class="card"><div class="card-header"><span class="card-title">Compliance by Employer</span></div><div class="card-body" id="employer-compliance"><div class="loading">Loading...</div></div></div>
+      </div>
+      <div class="card"><div class="card-header"><span class="card-title">Recent Activity</span></div><div class="card-body"><ul class="timeline" id="activity-log"><li><div class="loading">Loading...</div></li></ul></div></div>
+    </div>
+
+    <!-- WORKERS -->
+    <div class="page" id="page-workers">
+      <p class="section-intro">Worker Registry — all RSE-registered workers in the IRD system. Data is saved to the SQLite database. Click any row to view or edit.</p>
+      <div class="table-wrap">
+        <div class="table-toolbar">
+          <select class="filter-select" id="filter-status" onchange="loadWorkers()"><option value="">All Statuses</option><option>Eligible</option><option>Pending</option><option>Non-Compliant</option></select>
+          <select class="filter-select" id="filter-island" onchange="loadWorkers()"><option value="">All Islands</option><option>Tongatapu</option><option>Vava'u</option><option>Ha'apai</option><option>'Eua</option><option>Niuas</option></select>
+          <span style="margin-left:auto;font-size:12px;color:var(--text-muted)" id="worker-count"></span>
+        </div>
+        <table><thead><tr><th>Worker ID</th><th>Full Name</th><th>Island</th><th>Passport No.</th><th>Passport Expiry</th><th>Seasons</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody id="worker-tbody"></tbody></table>
+      </div>
+    </div>
+
+    <!-- EMPLOYERS -->
+    <div class="page" id="page-employers">
+      <p class="section-intro">Approved New Zealand RSE Employers — organisations authorised to recruit Tongan workers.</p>
+      <div class="table-wrap">
+        <table><thead><tr><th>Employer ID</th><th>Organisation</th><th>Region (NZ)</th><th>Industry</th><th>Approved Quota</th><th>Season Fill</th><th>Status</th></tr></thead>
+        <tbody id="employer-tbody"></tbody></table>
+      </div>
+    </div>
+
+    <!-- RECRUITMENT -->
+    <div class="page" id="page-recruitment">
+      <p class="section-intro">Recruitment Records — worker placements by season. Each record links a worker to an employer for a specific RSE season.</p>
+      <div class="table-wrap">
+        <div class="table-toolbar">
+          <select class="filter-select" id="filter-season" onchange="loadRecruitment()"><option value="">All Seasons</option><option value="2025">Season 2025</option><option value="2024">Season 2024</option><option value="2023">Season 2023</option></select>
+          <button class="btn btn-primary btn-sm" style="margin-left:auto" onclick="openAddRecruitmentModal()">＋ Add Record</button>
+        </div>
+        <table><thead><tr><th>Record ID</th><th>Worker</th><th>Employer</th><th>Season</th><th>Departure</th><th>Return</th><th>Status</th></tr></thead>
+        <tbody id="recruitment-tbody"></tbody></table>
+      </div>
+    </div>
+
+    <!-- COMPLIANCE -->
+    <div class="page" id="page-compliance">
+      <p class="section-intro">Compliance tracking — monitor worker eligibility, document validity, and resolve flagged issues. All changes are saved to the database.</p>
+      <div class="table-wrap">
+        <table><thead><tr><th>Worker ID</th><th>Name</th><th>Issue Type</th><th>Detail</th><th>Raised</th><th>Priority</th><th>Action</th></tr></thead>
+        <tbody id="compliance-tbody"></tbody></table>
+      </div>
+    </div>
+
+    <!-- USERS -->
+    <div class="page" id="page-users">
+      <p class="section-intro">System user accounts — manage who has access to the IRD and at what permission level.</p>
+      <div class="table-wrap">
+        <table><thead><tr><th>User ID</th><th>Name</th><th>Office / Ministry</th><th>Access Level</th><th>Last Login</th><th>Status</th></tr></thead>
+        <tbody id="users-tbody"></tbody></table>
+      </div>
+    </div>
+
+    <!-- REPORTS -->
+    <div class="page" id="page-reports">
+      <p class="section-intro">Reporting centre — generate weekly summaries, audit logs, and trend analyses for senior leadership and Pacific IRD partners.</p>
+      <div class="dashboard-grid">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Season 2025 — Summary</span></div>
+          <div class="card-body" id="report-summary"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Island Distribution</span></div>
+          <div class="card-body" id="report-islands"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Generate Report</span></div>
+        <div class="card-body">
+          <div class="form-grid">
+            <div class="form-group"><label class="form-label">Report Type</label>
+              <select class="form-select"><option>Weekly Summary — Deputy CEO</option><option>Compliance Audit Report</option><option>Season Deployment Report</option><option>Employer Quota Report</option><option>Pacific IRD Partner Report</option></select>
+            </div>
+            <div class="form-group"><label class="form-label">Period</label>
+              <select class="form-select"><option>Week ending 6 March 2026</option><option>Season 2025 (Full)</option><option>Season 2024 (Full)</option></select>
+            </div>
+          </div>
+          <div style="margin-top:16px"><button class="btn btn-primary" onclick="notify('✅ Report generated and ready for download')">Generate Report</button></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- WORKER DETAIL MODAL -->
+<div class="modal-overlay" id="worker-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div><div class="modal-title" id="modal-name">—</div><div class="modal-subtitle" id="modal-id">—</div></div>
+      <button class="modal-close" onclick="closeModal('worker-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid" id="edit-form"></div>
+      <div style="margin-top:20px" id="worker-records-section"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-danger btn-sm" onclick="deleteWorker()">Delete</button>
+      <button class="btn btn-secondary btn-sm" onclick="closeModal('worker-modal')">Cancel</button>
+      <button class="btn btn-primary btn-sm" onclick="saveWorker()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD WORKER MODAL -->
+<div class="modal-overlay" id="add-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div><div class="modal-title">Register New Worker</div><div class="modal-subtitle">Record will be saved to the IRD database</div></div>
+      <button class="modal-close" onclick="closeModal('add-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Full Name</label><input class="form-input" id="new-name" placeholder="e.g. Sione Taufa"></div>
+        <div class="form-group"><label class="form-label">Date of Birth</label><input class="form-input" id="new-dob" type="date"></div>
+        <div class="form-group"><label class="form-label">Island Group</label>
+          <select class="form-select" id="new-island"><option>Tongatapu</option><option>Vava'u</option><option>Ha'apai</option><option>'Eua</option><option>Niuas</option></select>
+        </div>
+        <div class="form-group"><label class="form-label">Village</label><input class="form-input" id="new-village" placeholder="e.g. Vaini"></div>
+        <div class="form-group"><label class="form-label">Passport Number</label><input class="form-input" id="new-passport" placeholder="e.g. PA123456"></div>
+        <div class="form-group"><label class="form-label">Passport Expiry</label><input class="form-input" id="new-expiry" type="date"></div>
+        <div class="form-group"><label class="form-label">Gender</label>
+          <select class="form-select" id="new-gender"><option value="M">Male</option><option value="F">Female</option></select>
+        </div>
+        <div class="form-group"><label class="form-label">Phone</label><input class="form-input" id="new-phone" placeholder="+676 ..."></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary btn-sm" onclick="closeModal('add-modal')">Cancel</button>
+      <button class="btn btn-primary btn-sm" onclick="submitNewWorker()">Register Worker</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD RECRUITMENT MODAL -->
+<div class="modal-overlay" id="recruitment-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div><div class="modal-title">New Recruitment Record</div><div class="modal-subtitle">Link a worker to an employer for a season</div></div>
+      <button class="modal-close" onclick="closeModal('recruitment-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Worker ID</label><input class="form-input" id="rec-worker" placeholder="e.g. W-0001"></div>
+        <div class="form-group"><label class="form-label">Employer</label>
+          <select class="form-select" id="rec-employer"></select>
+        </div>
+        <div class="form-group"><label class="form-label">Season</label>
+          <select class="form-select" id="rec-season"><option>2025</option><option>2026</option><option>2024</option></select>
+        </div>
+        <div class="form-group"><label class="form-label">Departure Date</label><input class="form-input" id="rec-departure" type="date"></div>
+        <div class="form-group"><label class="form-label">Return Date</label><input class="form-input" id="rec-return" type="date"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary btn-sm" onclick="closeModal('recruitment-modal')">Cancel</button>
+      <button class="btn btn-primary btn-sm" onclick="submitRecruitment()">Save Record</button>
+    </div>
+  </div>
+</div>
+
+<div class="notif" id="notif"></div>
+
+<script>
+const pageTitles = { dashboard:'Dashboard', workers:'Worker Registry', employers:'Approved Employers', recruitment:'Recruitment Records', compliance:'Compliance Management', users:'User Access Control', reports:'Reports & Analytics' };
+let currentWorkerId = null;
+
+// ── NAV ──
+function showPage(id, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  if (el) el.classList.add('active');
+  document.getElementById('page-title').textContent = pageTitles[id];
+  const loaders = { workers: loadWorkers, employers: loadEmployers, recruitment: loadRecruitment, compliance: loadCompliance, users: loadUsers, reports: loadReports };
+  if (loaders[id]) loaders[id]();
+}
+
+// ── API ──
+async function api(path, opts = {}) {
+  const res = await fetch(path, { headers: {'Content-Type':'application/json'}, ...opts });
+  return res.json();
+}
+
+// ── BADGE ──
+function badge(status) {
+  const map = { 'Eligible':'badge-success','Pending':'badge-warning','Non-Compliant':'badge-danger','Active':'badge-success','Completed':'badge-blue','Pending Renewal':'badge-warning','Inactive':'badge-gray','Critical':'badge-danger','High':'badge-danger','Medium':'badge-warning' };
+  return `<span class="badge ${map[status]||'badge-gray'}">${status}</span>`;
+}
+
+function expiryCell(d) {
+  const months = (new Date(d) - new Date()) / (1000*60*60*24*30);
+  if (months < 0) return `<span style="color:var(--danger);font-weight:600">${d} ⚠</span>`;
+  if (months < 6) return `<span style="color:var(--warning);font-weight:600">${d} ⚠</span>`;
+  return d;
+}
+
+// ── DASHBOARD ──
+async function loadDashboard() {
+  const s = await api('/api/stats');
+  document.getElementById('stat-total').textContent = s.total;
+  document.getElementById('stat-eligible').textContent = s.eligible;
+  document.getElementById('stat-pending').textContent = s.pending;
+  document.getElementById('stat-flagged').textContent = s.flagged;
+  document.getElementById('worker-badge').textContent = s.total;
+
+  const total = s.total;
+  document.getElementById('island-breakdown').innerHTML = s.islands.map(i =>
+    `<div class="compliance-item"><div class="compliance-header"><span class="compliance-name">${i.island}</span><span class="compliance-pct">${i.cnt} workers</span></div><div class="progress-bar"><div class="progress-fill" style="width:${Math.round(i.cnt/total*100)}%"></div></div></div>`
+  ).join('');
+
+  document.getElementById('employer-compliance').innerHTML = s.employers.slice(0,4).map(e => {
+    const pct = e.quota > 0 ? Math.round(e.current/e.quota*100) : 0;
+    return `<div class="compliance-item"><div class="compliance-header"><span class="compliance-name" style="font-size:12px">${e.name.split(' ').slice(0,3).join(' ')}</span><span class="compliance-pct">${pct}%</span></div><div class="progress-bar"><div class="progress-fill ${pct>=80?'green':'amber'}" style="width:${pct}%"></div></div></div>`;
+  }).join('');
+
+  const icons = ['📥','✅','⚠️','🏢','📤','📋','👷'];
+  document.getElementById('activity-log').innerHTML = s.logs.map((l,i) =>
+    `<li><div class="tl-dot">${icons[i%icons.length]}</div><div class="tl-content"><div class="tl-title">${l.detail}</div><div class="tl-time">${l.created_at} · ${l.user_name}</div></div></li>`
+  ).join('');
+}
+
+// ── WORKERS ──
+async function loadWorkers(search='') {
+  const status = document.getElementById('filter-status')?.value||'';
+  const island = document.getElementById('filter-island')?.value||'';
+  const term = search || document.getElementById('global-search')?.value||'';
+  const params = new URLSearchParams();
+  if (status) params.set('status',status);
+  if (island) params.set('island',island);
+  if (term) params.set('search',term);
+  const workers = await api('/api/workers?' + params);
+  document.getElementById('worker-count').textContent = `${workers.length} worker${workers.length!==1?'s':''}`;
+  document.getElementById('worker-badge').textContent = workers.length;
+  document.getElementById('worker-tbody').innerHTML = workers.map(w => `
+    <tr onclick="openWorkerDetail('${w.id}')">
+      <td class="td-mono">${w.id}</td>
+      <td class="td-primary">${w.name}</td>
+      <td>${w.island}<span class="island-tag">${w.island==='Tongatapu'?'Main':'Outer'}</span></td>
+      <td class="td-mono">${w.passport}</td>
+      <td>${expiryCell(w.expiry)}</td>
+      <td style="font-family:'DM Mono',monospace">${w.seasons}</td>
+      <td>${badge(w.status)}</td>
+      <td><button class="btn btn-secondary btn-sm" onclick="event.stopPropagation();openWorkerDetail('${w.id}')">View</button></td>
+    </tr>`).join('') || `<tr><td colspan="8" style="text-align:center;padding:40px;color:var(--text-muted)">No workers found.</td></tr>`;
+}
+
+// ── WORKER DETAIL ──
+async function openWorkerDetail(id) {
+  currentWorkerId = id;
+  const data = await api(`/api/workers/${id}`);
+  const w = data.worker;
+  document.getElementById('modal-name').textContent = w.name;
+  document.getElementById('modal-id').textContent = `${w.id} · ${w.gender==='M'?'Male':'Female'}`;
+
+  document.getElementById('edit-form').innerHTML = `
+    <div class="form-group"><label class="form-label">Full Name</label><input class="form-input" id="edit-name" value="${w.name}"></div>
+    <div class="form-group"><label class="form-label">Date of Birth</label><input class="form-input" id="edit-dob" type="date" value="${w.dob}"></div>
+    <div class="form-group"><label class="form-label">Island Group</label>
+      <select class="form-select" id="edit-island">
+        ${['Tongatapu',"Vava'u","Ha'apai","'Eua","Niuas"].map(i=>`<option ${i===w.island?'selected':''}>${i}</option>`).join('')}
+      </select>
+    </div>
+    <div class="form-group"><label class="form-label">Village</label><input class="form-input" id="edit-village" value="${w.village||''}"></div>
+    <div class="form-group"><label class="form-label">Passport Number</label><input class="form-input" id="edit-passport" value="${w.passport}"></div>
+    <div class="form-group"><label class="form-label">Passport Expiry</label><input class="form-input" id="edit-expiry" type="date" value="${w.expiry}"></div>
+    <div class="form-group"><label class="form-label">Status</label>
+      <select class="form-select" id="edit-status">
+        ${['Eligible','Pending','Non-Compliant'].map(s=>`<option ${s===w.status?'selected':''}>${s}</option>`).join('')}
+      </select>
+    </div>
+    <div class="form-group"><label class="form-label">Gender</label>
+      <select class="form-select" id="edit-gender">
+        <option value="M" ${w.gender==='M'?'selected':''}>Male</option>
+        <option value="F" ${w.gender==='F'?'selected':''}>Female</option>
+      </select>
+    </div>
+    <div class="form-group full"><label class="form-label">Phone</label><input class="form-input" id="edit-phone" value="${w.phone||''}"></div>
+  `;
+
+  const recs = data.records;
+  document.getElementById('worker-records-section').innerHTML = `
+    <div style="font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:8px">Recruitment History (${recs.length} record${recs.length!==1?'s':''})</div>
+    ${recs.length===0 ? '<p style="font-size:13px;color:var(--text-muted)">No recruitment records.</p>' :
+      recs.map(r=>`<div style="padding:8px 12px;background:var(--surface);border-radius:7px;margin-bottom:6px;font-size:12px"><strong>${r.id}</strong> · Season ${r.season} · ${r.employer_name||r.employer_id} · ${r.departure} → ${r.return_date} · ${badge(r.status)}</div>`).join('')}
+  `;
+
+  document.getElementById('worker-modal').classList.add('open');
+}
+
+async function saveWorker() {
+  const payload = {
+    name: document.getElementById('edit-name').value,
+    dob: document.getElementById('edit-dob').value,
+    island: document.getElementById('edit-island').value,
+    village: document.getElementById('edit-village').value,
+    passport: document.getElementById('edit-passport').value,
+    expiry: document.getElementById('edit-expiry').value,
+    status: document.getElementById('edit-status').value,
+    gender: document.getElementById('edit-gender').value,
+    phone: document.getElementById('edit-phone').value,
+  };
+  await api(`/api/workers/${currentWorkerId}`, { method:'PUT', body: JSON.stringify(payload) });
+  closeModal('worker-modal');
+  loadWorkers();
+  loadDashboard();
+  notify('✅ Record saved to database');
+}
+
+async function deleteWorker() {
+  if (!confirm('Delete this worker record? This cannot be undone.')) return;
+  await api(`/api/workers/${currentWorkerId}`, { method:'DELETE' });
+  closeModal('worker-modal');
+  loadWorkers();
+  loadDashboard();
+  notify('🗑️ Worker record deleted');
+}
+
+// ── ADD WORKER ──
+function openAddModal() { document.getElementById('add-modal').classList.add('open'); }
+
+async function submitNewWorker() {
+  const payload = {
+    name: document.getElementById('new-name').value,
+    dob: document.getElementById('new-dob').value,
+    island: document.getElementById('new-island').value,
+    village: document.getElementById('new-village').value,
+    passport: document.getElementById('new-passport').value,
+    expiry: document.getElementById('new-expiry').value,
+    gender: document.getElementById('new-gender').value,
+    phone: document.getElementById('new-phone').value,
+  };
+  if (!payload.name) { alert('Please enter a name.'); return; }
+  const res = await api('/api/workers', { method:'POST', body: JSON.stringify(payload) });
+  closeModal('add-modal');
+  loadWorkers();
+  loadDashboard();
+  notify(`✅ ${payload.name} registered — ID: ${res.id}`);
+}
+
+// ── EMPLOYERS ──
+async function loadEmployers() {
+  const employers = await api('/api/employers');
+  document.getElementById('employer-tbody').innerHTML = employers.map(e => {
+    const pct = e.quota>0 ? Math.round(e.current/e.quota*100) : 0;
+    return `<tr>
+      <td class="td-mono">${e.id}</td><td class="td-primary">${e.name}</td>
+      <td>${e.region}</td><td>${e.industry}</td>
+      <td style="font-family:'DM Mono',monospace">${e.quota}</td>
+      <td><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;max-width:80px"><div class="progress-bar"><div class="progress-fill ${pct>=80?'green':'amber'}" style="width:${pct}%"></div></div></div><span style="font-family:'DM Mono',monospace;font-size:12px">${e.current}/${e.quota}</span></div></td>
+      <td>${badge(e.status)}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ── RECRUITMENT ──
+async function loadRecruitment() {
+  const season = document.getElementById('filter-season')?.value||'';
+  const records = await api('/api/recruitment' + (season?`?season=${season}`:''));
+  document.getElementById('recruitment-tbody').innerHTML = records.map(r => `
+    <tr>
+      <td class="td-mono">${r.id}</td>
+      <td class="td-primary">${r.worker_name||r.worker_id} <span class="td-mono">${r.worker_id}</span></td>
+      <td>${r.employer_name||r.employer_id}</td>
+      <td><span class="badge badge-navy">Season ${r.season}</span></td>
+      <td>${r.departure}</td><td>${r.return_date}</td><td>${badge(r.status)}</td>
+    </tr>`).join('');
+}
+
+async function openAddRecruitmentModal() {
+  const employers = await api('/api/employers');
+  document.getElementById('rec-employer').innerHTML = employers.map(e => `<option value="${e.id}">${e.name}</option>`).join('');
+  document.getElementById('recruitment-modal').classList.add('open');
+}
+
+async function submitRecruitment() {
+  const payload = {
+    worker_id: document.getElementById('rec-worker').value,
+    employer_id: document.getElementById('rec-employer').value,
+    season: document.getElementById('rec-season').value,
+    departure: document.getElementById('rec-departure').value,
+    return_date: document.getElementById('rec-return').value,
+  };
+  if (!payload.worker_id) { alert('Please enter a worker ID.'); return; }
+  await api('/api/recruitment', { method:'POST', body: JSON.stringify(payload) });
+  closeModal('recruitment-modal');
+  loadRecruitment();
+  notify('✅ Recruitment record saved to database');
+}
+
+// ── COMPLIANCE ──
+async function loadCompliance() {
+  const issues = await api('/api/compliance');
+  document.getElementById('compliance-badge').textContent = issues.length;
+  document.getElementById('compliance-tbody').innerHTML = issues.length === 0
+    ? `<tr><td colspan="7" style="text-align:center;padding:40px;color:var(--text-muted)">✅ No open compliance issues.</td></tr>`
+    : issues.map(c => `
+      <tr>
+        <td class="td-mono">${c.worker_id}</td>
+        <td class="td-primary">${c.worker_name||c.worker_id}</td>
+        <td><strong>${c.issue}</strong></td>
+        <td style="max-width:220px;font-size:12px;color:var(--text-muted)">${c.detail}</td>
+        <td>${c.raised}</td>
+        <td>${badge(c.priority)}</td>
+        <td><button class="btn btn-primary btn-sm" onclick="resolveIssue('${c.id}')">Resolve</button></td>
+      </tr>`).join('');
+}
+
+async function resolveIssue(id) {
+  await api(`/api/compliance/${id}/resolve`, { method:'POST' });
+  loadCompliance();
+  loadDashboard();
+  notify('✅ Compliance issue resolved and saved');
+}
+
+// ── USERS ──
+async function loadUsers() {
+  const users = await api('/api/users');
+  document.getElementById('users-tbody').innerHTML = users.map(u => `
+    <tr>
+      <td class="td-mono">${u.id}</td><td class="td-primary">${u.name}</td>
+      <td style="font-size:12px">${u.office}</td>
+      <td><span class="badge ${u.level.includes('Full')?'badge-navy':u.level.includes('Admin')?'badge-danger':u.level.includes('Read')?'badge-blue':'badge-gray'}">${u.level}</span></td>
+      <td style="font-size:12px;color:var(--text-muted)">${u.last_login}</td>
+      <td>${badge(u.status)}</td>
+    </tr>`).join('');
+}
+
+// ── REPORTS ──
+async function loadReports() {
+  const s = await api('/api/stats');
+  const total = s.total;
+  document.getElementById('report-summary').innerHTML = `
+    <div class="compliance-item"><div class="compliance-header"><span class="compliance-name">Workers Eligible</span><span class="compliance-pct">${s.eligible} / ${total}</span></div><div class="progress-bar"><div class="progress-fill green" style="width:${Math.round(s.eligible/total*100)}%"></div></div></div>
+    <div class="compliance-item"><div class="compliance-header"><span class="compliance-name">Pending Review</span><span class="compliance-pct">${s.pending} / ${total}</span></div><div class="progress-bar"><div class="progress-fill amber" style="width:${Math.round(s.pending/total*100)}%"></div></div></div>
+    <div class="compliance-item"><div class="compliance-header"><span class="compliance-name">Non-Compliant</span><span class="compliance-pct">${s.flagged} / ${total}</span></div><div class="progress-bar"><div class="progress-fill" style="width:${Math.round(s.flagged/total*100)}%;background:var(--danger)"></div></div></div>
+  `;
+  document.getElementById('report-islands').innerHTML = s.islands.map(i =>
+    `<div class="compliance-item"><div class="compliance-header"><span class="compliance-name">${i.island}</span><span class="compliance-pct">${Math.round(i.cnt/total*100)}%</span></div><div class="progress-bar"><div class="progress-fill" style="width:${Math.round(i.cnt/total*100)}%"></div></div></div>`
+  ).join('');
+}
+
+// ── SEARCH ──
+function handleSearch(val) {
+  if (val.length > 0) {
+    showPage('workers', document.querySelectorAll('.nav-item')[1]);
+    loadWorkers(val);
+  }
+}
+
+// ── MODALS ──
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(o => o.addEventListener('click', e => { if(e.target===o) o.classList.remove('open'); }));
+
+// ── NOTIFY ──
+function notify(msg) {
+  const el = document.getElementById('notif');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+// ── INIT ──
+loadDashboard();
+</script>
+</body>
+</html>
